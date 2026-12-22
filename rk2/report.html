@@ -1,0 +1,114 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Рубежный контроль № 2 · Модульное тестирование запросов варианта 20</title><style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;color:#142d40;font:16px/1.45 "Segoe UI",sans-serif;background:#e6edef}
+section{position:relative;background:white;width:210mm;height:296.8mm;margin:0 auto;padding:16mm 18mm 18mm;break-after:page}
+section:last-child{break-after:auto}
+header,footer{display:flex;justify-content:space-between;font-size:13px;font-weight:600;letter-spacing:1px;color:#126761}
+header{border-bottom:1px solid #b5cdcb;padding-bottom:12px;margin-bottom:23px}
+footer{position:absolute;bottom:12mm;left:18mm;right:18mm;border-top:1px solid #b5cdcb;padding-top:10px}
+h1{font-size:38px;line-height:1.16;letter-spacing:-.8px;margin:12px 0 24px}
+h2{font-size:25px;line-height:1.22;margin:17px 0 12px}
+h3{font:600 14px Consolas;color:#116862;margin:16px 0 6px}
+p{margin:8px 0 12px}
+pre{font:14px/1.26 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 12px;background:#eff5f5;padding:12px 14px;border-left:3px solid #24827c}
+.term{background:#152e41;color:#f6fafb;border:0;padding:14px 16px;font-size:14px;line-height:1.35;margin-top:12px}
+.cover{padding:21mm 21mm}
+.uni{font-size:18px;font-weight:600;max-width:570px}
+.topic{margin-top:42mm;border-top:5px solid #11766f;padding-top:20px}
+.kind{font-size:19px;color:#116862;font-weight:600}
+.signature{position:absolute;bottom:46mm;line-height:1.8}
+.cover footer{left:21mm;right:21mm;bottom:20mm}
+.labs03 pre{font-size:13px;line-height:1.21;padding:9px 12px}.labs03 h3{margin-top:10px}.labs03 p{margin:6px 0}.rk1 pre{line-height:1.2}@media print{body{background:white;-webkit-print-color-adjust:exact}}
+@media screen{section{margin:15px auto;box-shadow:0 2px 8px #0001}}
+</style><body class="rk2">
+<section class="cover"><div class="uni">Московский государственный технический университет имени Н. Э. Баумана</div>
+
+<p>Факультет «Информатика и системы управления»<br>Кафедра ИУ5 «Системы обработки информации и управления»</p>
+ <div class="topic"><div class="kind">Рубежный контроль № 2</div><h1>Модульное тестирование запросов варианта 20</h1>Парадигмы и конструкции языков программирования</div>
+ <div class="signature">Выполнил студент группы ИУ5-34Б<br><b>Смирнов В. В.</b><br><br>Проверил преподаватель<br><b>Гапанюк Ю. Е.</b></div>
+ <footer><span>МГТУ им. Н. Э. Баумана</span><span>Москва, 2026</span></footer></section>
+<section><header><span>ПиКЯП</span><span>Рубежный контроль № 2</span></header><main>
+<h2>Рефакторинг РК-1</h2>
+<p>Подготовить программу РК-1 к модульному тестированию и написать три теста средствами unittest. Классы вынесены в rk1/models.py. Запросы принимают коллекции аргументами и возвращают результат. Создание демонстрационных данных и печать выполняются в main, поэтому импорт модуля не запускает программу.</p><h3>rk1/queries.py</h3><pre>"""Запросы Г1–Г3. Данные передаются при вызове, ввода и вывода здесь нет."""
+from operator import itemgetter
+
+
+def query_g1(suppliers, parts):
+    """Поставщики на А и детали, для которых они основные."""
+    return {
+        s.name: [p.name for p in parts if p.supplier_id == s.id]
+        for s in suppliers if s.name.startswith("А")
+    }
+
+
+def query_g2(suppliers, parts):
+    """Максимальные цены по убыванию. Для пустой группы максимум не определён."""
+    maxima = {}
+    for part in parts:
+        key = part.supplier_id
+        maxima[key] = max(part.price, maxima.get(key, part.price))
+    rows = [(s.name, maxima[s.id]) for s in suppliers if s.id in maxima]
+    return sorted(rows, key=itemgetter(1), reverse=True)
+
+
+def query_g3(suppliers, parts, supplies):
+    """Все пары по таблице связей в алфавитном порядке поставщиков."""
+    names = {s.id: s.name for s in suppliers}
+    items = {p.id: p.name for p in parts}
+    rows = [(items[x.part_id], names[x.supplier_id]) for x in supplies]
+    return sorted(rows, key=itemgetter(1))</pre></main><footer><span>ИУ5-34Б · Смирнов В. В.</span><span>2 / 4</span></footer></section>
+<section><header><span>ПиКЯП</span><span>Рубежный контроль № 2</span></header><main>
+<h2>Три модульных теста</h2><h3>rk2/test_queries.py</h3><pre>import unittest
+
+from rk1.models import Part, Supplier, Supply
+from rk1.queries import query_g1, query_g2, query_g3
+
+
+class QueryTests(unittest.TestCase):
+    def setUp(self):
+        self.suppliers = [
+            Supplier(7, "Бор"), Supplier(5, "Алмаз"), Supplier(9, "Астра")
+        ]
+        self.parts = [
+            Part(12, "Опора", 100, 5), Part(15, "Ролик", 80, 7),
+            Part(25, "Ось", 10, 5)
+        ]
+
+    def test_g1_keeps_empty_supplier_and_filters_by_first_letter(self):
+        self.assertEqual(query_g1(self.suppliers, self.parts), {
+            "Алмаз": ["Опора", "Ось"], "Астра": []
+        })
+
+    def test_g2_uses_maximum_and_skips_empty_group(self):
+        result = query_g2(self.suppliers, self.parts)
+        self.assertEqual(result, [("Алмаз", 100), ("Бор", 80)])
+
+    def test_g3_uses_links_and_sorts_by_supplier(self):
+        links = [Supply(7, 12), Supply(9, 15), Supply(5, 12)]
+        result = query_g3(self.suppliers, self.parts, links)
+        self.assertEqual(result, [
+            ("Опора", "Алмаз"), ("Ролик", "Астра"), ("Опора", "Бор")
+        ])
+
+
+if __name__ == "__main__":
+    unittest.main()</pre></main><footer><span>ИУ5-34Б · Смирнов В. В.</span><span>3 / 4</span></footer></section>
+<section><header><span>ПиКЯП</span><span>Рубежный контроль № 2</span></header><main>
+<h2>Результаты проверки</h2>
+<p>Каждый тест получает новые объекты через setUp. Их идентификаторы намеренно не совпадают с позициями в списках. Тестовые данные отличаются от демонстрационного набора РК-1.</p>
+<h2>Г1. Фильтрация</h2>
+<p>«Алмаз» связан с двумя деталями, «Астра» остаётся с пустым списком, а «Бор» исключается по первой букве.</p>
+<h2>Г2. Максимум и порядок</h2>
+<p>Для «Алмаза» выбирается 100 из цен 100 и 10. У «Бора» максимум 80, поэтому он идёт вторым. Пустая группа не участвует в расчёте.</p>
+<h2>Г3. Связи многие-ко-многим</h2>
+<p>Одна опора встречается у двух поставщиков. Список связей подан не по алфавиту, что позволяет проверить и источник связей, и сортировку.</p><pre class="term">&gt; python -m unittest -v rk2.test_queries
+test_g1_keeps_empty_supplier_and_filters_by_first_letter (rk2.test_queries.QueryTests.test_g1_keeps_empty_supplier_and_filters_by_first_letter) ... ok
+test_g2_uses_maximum_and_skips_empty_group (rk2.test_queries.QueryTests.test_g2_uses_maximum_and_skips_empty_group) ... ok
+test_g3_uses_links_and_sorts_by_supplier (rk2.test_queries.QueryTests.test_g3_uses_links_and_sorts_by_supplier) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.001s
+
+OK</pre>
+<p>Все три теста прошли. Сравнение полных результатов проверяет также пропуски и лишние записи.</p></main><footer><span>ИУ5-34Б · Смирнов В. В.</span><span>4 / 4</span></footer></section></body></html>

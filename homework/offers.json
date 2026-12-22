@@ -1,0 +1,9 @@
+[
+  {"part": "Втулка", "supplier": "Вектор", "price": 240, "days": 1},
+  {"part": "Вал", "supplier": "Атлас", "price": 950, "days": 4},
+  {"part": "Втулка", "supplier": "Атлас", "price": 230, "days": 3},
+  {"part": "Вал", "supplier": "Аргон", "price": 990, "days": 2},
+  {"part": "Гайка", "supplier": "Вектор", "price": 15, "days": 6},
+  {"part": "Шестерня", "supplier": "Аргон", "price": 720, "days": 3},
+  {"part": "Шестерня", "supplier": "Атлас", "price": 720, "days": 2}
+]
