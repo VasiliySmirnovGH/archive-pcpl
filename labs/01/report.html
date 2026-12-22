@@ -1,0 +1,180 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Лабораторная работа № 1 · Решение биквадратных уравнений на Python</title><style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;color:#142d40;font:16px/1.45 "Segoe UI",sans-serif;background:#e6edef}
+section{position:relative;background:white;width:210mm;height:296.8mm;margin:0 auto;padding:16mm 18mm 18mm;break-after:page}
+section:last-child{break-after:auto}
+header,footer{display:flex;justify-content:space-between;font-size:13px;font-weight:600;letter-spacing:1px;color:#126761}
+header{border-bottom:1px solid #b5cdcb;padding-bottom:12px;margin-bottom:23px}
+footer{position:absolute;bottom:12mm;left:18mm;right:18mm;border-top:1px solid #b5cdcb;padding-top:10px}
+h1{font-size:38px;line-height:1.16;letter-spacing:-.8px;margin:12px 0 24px}
+h2{font-size:25px;line-height:1.22;margin:17px 0 12px}
+h3{font:600 14px Consolas;color:#116862;margin:16px 0 6px}
+p{margin:8px 0 12px}
+pre{font:14px/1.26 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 12px;background:#eff5f5;padding:12px 14px;border-left:3px solid #24827c}
+.term{background:#152e41;color:#f6fafb;border:0;padding:14px 16px;font-size:14px;line-height:1.35;margin-top:12px}
+.cover{padding:21mm 21mm}
+.uni{font-size:18px;font-weight:600;max-width:570px}
+.topic{margin-top:42mm;border-top:5px solid #11766f;padding-top:20px}
+.kind{font-size:19px;color:#116862;font-weight:600}
+.signature{position:absolute;bottom:46mm;line-height:1.8}
+.cover footer{left:21mm;right:21mm;bottom:20mm}
+.labs03 pre{font-size:13px;line-height:1.21;padding:9px 12px}.labs03 h3{margin-top:10px}.labs03 p{margin:6px 0}.rk1 pre{line-height:1.2}@media print{body{background:white;-webkit-print-color-adjust:exact}}
+@media screen{section{margin:15px auto;box-shadow:0 2px 8px #0001}}
+</style><body class="labs01">
+<section class="cover"><div class="uni">Московский государственный технический университет имени Н. Э. Баумана</div>
+
+<p>Факультет «Информатика и системы управления»<br>Кафедра ИУ5 «Системы обработки информации и управления»</p>
+ <div class="topic"><div class="kind">Лабораторная работа № 1</div><h1>Решение биквадратных уравнений на Python</h1>Парадигмы и конструкции языков программирования</div>
+ <div class="signature">Выполнил студент группы ИУ5-34Б<br><b>Смирнов В. В.</b><br><br>Проверил преподаватель<br><b>Гапанюк Ю. Е.</b></div>
+ <footer><span>МГТУ им. Н. Э. Баумана</span><span>Москва, 2026</span></footer></section>
+<section><header><span>ПиКЯП</span><span>Лабораторная работа № 1</span></header><main>
+<h2>Задание и метод решения</h2>
+<p>Найти все действительные корни Ax⁴ + Bx² + C = 0 тремя способами. Каждая программа принимает аргументы командной строки и повторно запрашивает пропущенные или неверные значения.</p>
+<p>После замены t = x² получается At² + Bt + C = 0. Для A ≠ 0 знак дискриминанта D = B² − 4AC определяет число действительных значений t. Отрицательные t отбрасываются, положительные дают два корня, ноль даёт один. При A = 0 остаётся линейное уравнение относительно t.</p>
+<h2>Контрольные запуски</h2><pre class="term">&gt; python labs/01/procedural.py 1 -5 4
+D = 9
+Корни: -2 -1 1 2</pre><pre class="term">&gt; python labs/01/oop.py 1 -2 1
+D = 0
+Корни: -1 1</pre><pre class="term">&gt; python labs/01/functional.py 1 3 2
+D = 1
+Действительных корней нет</pre><pre class="term">&gt; python labs/01/functional.py 0 0 0
+Подходит любое действительное число</pre>
+<p>В третьем примере D положителен, но оба значения t отрицательны. В последнем примере равенство верно при любом x.</p></main><footer><span>ИУ5-34Б · Смирнов В. В.</span><span>2 / 6</span></footer></section>
+<section><header><span>ПиКЯП</span><span>Лабораторная работа № 1</span></header><main>
+<h2>Ввод и обратная подстановка</h2><h3>labs/01/common.py</h3><pre>"""Ввод коэффициентов и обратная подстановка t = x²."""
+import math
+import sys
+
+
+def read_number(name, value=None):
+    while True:
+        if value is None:
+            value = input(f"{name} = ")
+        try:
+            number = float(value)
+            if math.isfinite(number):
+                return number
+        except ValueError:
+            pass
+        print("Введите конечное действительное число.")
+        value = None
+
+
+def coefficients():
+    args = sys.argv[1:4] + [None] * 3
+    return tuple(read_number(k, v) for k, v in zip("ABC", args))
+
+
+def roots(values):
+    if values is None:
+        return None  # тождество 0 = 0
+    return sorted({sign * math.sqrt(t) if t else 0.0
+                   for t in values if t &gt;= 0 for sign in (-1, 1)})
+
+
+def show(a, b, c, answer):
+    if a:
+        print(f"D = {b*b - 4*a*c:g}")
+    if answer is None:
+        print("Подходит любое действительное число")
+    elif answer:
+        print("Корни:", *(f"{x:.12g}" for x in answer))
+    else:
+        print("Действительных корней нет")</pre></main><footer><span>ИУ5-34Б · Смирнов В. В.</span><span>3 / 6</span></footer></section>
+<section><header><span>ПиКЯП</span><span>Лабораторная работа № 1</span></header><main>
+<h2>Процедурный подход</h2>
+<p>Функция solve разбирает случаи по коэффициентам и дискриминанту. При двух разных корнях выражение q позволяет получить второй корень через произведение корней t₁t₂ = C/A.</p><h3>labs/01/procedural.py</h3><pre>from common import coefficients, roots, show
+from math import copysign, sqrt
+
+
+def solve(a, b, c):
+    if a == 0:
+        if b == 0:
+            return None if c == 0 else []
+        return roots([-c / b])
+    d = b*b - 4*a*c
+    if d &lt; 0:
+        return []
+    if d == 0:
+        return roots([-b / (2*a)])
+    # Второй корень получаем по теореме Виета без вычитания близких чисел.
+    q = -0.5 * (b + copysign(sqrt(d), b))
+    return roots([q / a, c / q])
+
+
+if __name__ == "__main__":
+    abc = coefficients()
+    show(*abc, solve(*abc))</pre><pre class="term">&gt; python labs/01/procedural.py 1 -4 0
+D = 16
+Корни: -2 0 2</pre></main><footer><span>ИУ5-34Б · Смирнов В. В.</span><span>4 / 6</span></footer></section>
+<section><header><span>ПиКЯП</span><span>Лабораторная работа № 1</span></header><main>
+<h2>Объектно-ориентированный подход</h2>
+<p>Неизменяемый объект хранит три коэффициента. Дискриминант доступен как вычисляемое свойство, а метод solve возвращает список корней или None для тождества.</p><h3>labs/01/oop.py</h3><pre>from dataclasses import dataclass
+from math import copysign, sqrt
+from common import coefficients, roots, show
+
+
+@dataclass(frozen=True)
+class Biquadratic:
+    a: float
+    b: float
+    c: float
+
+    @property
+    def discriminant(self):
+        return self.b**2 - 4*self.a*self.c
+
+    def solve(self):
+        if not self.a:
+            if self.b:
+                return roots([-self.c / self.b])
+            return [] if self.c else None
+        d = self.discriminant
+        if d &lt; 0:
+            return []
+        if d == 0:
+            return roots([-self.b / (2*self.a)])
+        q = -(self.b + copysign(sqrt(d), self.b)) / 2
+        return roots([q / self.a, self.c / q])
+
+
+if __name__ == "__main__":
+    equation = Biquadratic(*coefficients())
+    show(equation.a, equation.b, equation.c, equation.solve())</pre><pre class="term">&gt; python labs/01/oop.py 0 1 -9
+Корни: -3 3</pre></main><footer><span>ИУ5-34Б · Смирнов В. В.</span><span>5 / 6</span></footer></section>
+<section><header><span>ПиКЯП</span><span>Лабораторная работа № 1</span></header><main>
+<h2>Функциональный подход</h2>
+<p>Сопоставление с образцом разделяет вырожденные случаи и обычное квадратное уравнение. Функция solve передаёт результат первой функции в roots без изменения входных данных.</p><h3>labs/01/functional.py</h3><pre>from math import copysign, sqrt
+from common import coefficients, roots, show
+
+
+def squared_roots(a, b, c):
+    match (a, b, c):
+        case (0, 0, 0):
+            return None
+        case (0, 0, _):
+            return ()
+        case (0, _, _):
+            return (-c / b,)
+        case _:
+            match b*b - 4*a*c:
+                case d if d &lt; 0:
+                    return ()
+                case 0:
+                    return (-b / (2*a),)
+                case d:
+                    q = -0.5 * (b + copysign(sqrt(d), b))
+                    return q / a, c / q
+
+
+def solve(a, b, c):
+    return roots(squared_roots(a, b, c))
+
+
+if __name__ == "__main__":
+    abc = coefficients()
+    show(*abc, solve(*abc))</pre><pre class="term">&gt; python labs/01/functional.py 1 -5 4
+D = 9
+Корни: -2 -1 1 2</pre>
+<p>На десяти наборах коэффициентов все три реализации вернули одинаковые корни. Отдельная проверка моделирует неверный и неполный ввод.</p></main><footer><span>ИУ5-34Б · Смирнов В. В.</span><span>6 / 6</span></footer></section></body></html>

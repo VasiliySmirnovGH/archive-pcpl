@@ -1,0 +1,131 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Рубежный контроль № 1 · Детали и поставщики. Вариант 20, запросы Г</title><style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;color:#142d40;font:16px/1.45 "Segoe UI",sans-serif;background:#e6edef}
+section{position:relative;background:white;width:210mm;height:296.8mm;margin:0 auto;padding:16mm 18mm 18mm;break-after:page}
+section:last-child{break-after:auto}
+header,footer{display:flex;justify-content:space-between;font-size:13px;font-weight:600;letter-spacing:1px;color:#126761}
+header{border-bottom:1px solid #b5cdcb;padding-bottom:12px;margin-bottom:23px}
+footer{position:absolute;bottom:12mm;left:18mm;right:18mm;border-top:1px solid #b5cdcb;padding-top:10px}
+h1{font-size:38px;line-height:1.16;letter-spacing:-.8px;margin:12px 0 24px}
+h2{font-size:25px;line-height:1.22;margin:17px 0 12px}
+h3{font:600 14px Consolas;color:#116862;margin:16px 0 6px}
+p{margin:8px 0 12px}
+pre{font:14px/1.26 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 12px;background:#eff5f5;padding:12px 14px;border-left:3px solid #24827c}
+.term{background:#152e41;color:#f6fafb;border:0;padding:14px 16px;font-size:14px;line-height:1.35;margin-top:12px}
+.cover{padding:21mm 21mm}
+.uni{font-size:18px;font-weight:600;max-width:570px}
+.topic{margin-top:42mm;border-top:5px solid #11766f;padding-top:20px}
+.kind{font-size:19px;color:#116862;font-weight:600}
+.signature{position:absolute;bottom:46mm;line-height:1.8}
+.cover footer{left:21mm;right:21mm;bottom:20mm}
+.labs03 pre{font-size:13px;line-height:1.21;padding:9px 12px}.labs03 h3{margin-top:10px}.labs03 p{margin:6px 0}.rk1 pre{line-height:1.2}@media print{body{background:white;-webkit-print-color-adjust:exact}}
+@media screen{section{margin:15px auto;box-shadow:0 2px 8px #0001}}
+</style><body class="rk1">
+<section class="cover"><div class="uni">Московский государственный технический университет имени Н. Э. Баумана</div>
+
+<p>Факультет «Информатика и системы управления»<br>Кафедра ИУ5 «Системы обработки информации и управления»</p>
+ <div class="topic"><div class="kind">Рубежный контроль № 1</div><h1>Детали и поставщики. Вариант 20, запросы Г</h1>Парадигмы и конструкции языков программирования</div>
+ <div class="signature">Выполнил студент группы ИУ5-34Б<br><b>Смирнов В. В.</b><br><br>Проверил преподаватель<br><b>Гапанюк Ю. Е.</b></div>
+ <footer><span>МГТУ им. Н. Э. Баумана</span><span>Москва, 2026</span></footer></section>
+<section><header><span>ПиКЯП</span><span>Рубежный контроль № 1</span></header><main>
+<h2>Модель данных</h2>
+<p>Задать отношения один-ко-многим и многие-ко-многим. В первой связи каждая деталь относится к одному основному поставщику. Во второй та же деталь может быть доступна у нескольких поставщиков. Цена одной детали в рублях служит количественным признаком.</p><h3>rk1/models.py</h3><pre>from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Supplier:
+    id: int
+    name: str
+
+
+@dataclass(frozen=True)
+class Part:
+    id: int
+    name: str
+    price: int  # рубли за единицу
+    supplier_id: int  # основной поставщик
+
+
+@dataclass(frozen=True)
+class Supply:
+    supplier_id: int
+    part_id: int</pre>
+<h2>Запросы</h2>
+<p>Г1. Для поставщиков, чьё название начинается с кириллической «А», вывести списки основных деталей.</p>
+<p>Г2. Для каждого поставщика с деталями найти наибольшую цену. Отсортировать поставщиков по убыванию максимума.</p>
+<p>Г3. По таблице поставок сформировать все пары «деталь — поставщик» и упорядочить их по названию поставщика.</p></main><footer><span>ИУ5-34Б · Смирнов В. В.</span><span>2 / 4</span></footer></section>
+<section><header><span>ПиКЯП</span><span>Рубежный контроль № 1</span></header><main>
+<h2>Реализация запросов</h2><h3>rk1/queries.py</h3><pre>"""Запросы Г1–Г3. Данные передаются при вызове, ввода и вывода здесь нет."""
+from operator import itemgetter
+
+
+def query_g1(suppliers, parts):
+    """Поставщики на А и детали, для которых они основные."""
+    return {
+        s.name: [p.name for p in parts if p.supplier_id == s.id]
+        for s in suppliers if s.name.startswith("А")
+    }
+
+
+def query_g2(suppliers, parts):
+    """Максимальные цены по убыванию. Для пустой группы максимум не определён."""
+    maxima = {}
+    for part in parts:
+        key = part.supplier_id
+        maxima[key] = max(part.price, maxima.get(key, part.price))
+    rows = [(s.name, maxima[s.id]) for s in suppliers if s.id in maxima]
+    return sorted(rows, key=itemgetter(1), reverse=True)
+
+
+def query_g3(suppliers, parts, supplies):
+    """Все пары по таблице связей в алфавитном порядке поставщиков."""
+    names = {s.id: s.name for s in suppliers}
+    items = {p.id: p.name for p in parts}
+    rows = [(items[x.part_id], names[x.supplier_id]) for x in supplies]
+    return sorted(rows, key=itemgetter(1))</pre>
+<p>Идентификаторы связывают объекты независимо от их положения в списках. В Г2 словарь хранит текущий максимум цены по каждому поставщику. В Г3 два словаря переводят идентификаторы из таблицы связей в названия.</p></main><footer><span>ИУ5-34Б · Смирнов В. В.</span><span>3 / 4</span></footer></section>
+<section><header><span>ПиКЯП</span><span>Рубежный контроль № 1</span></header><main>
+<h2>Пример данных и вывод</h2><h3>rk1/main.py</h3><pre>from .models import Part, Supplier, Supply
+from .queries import query_g1, query_g2, query_g3
+
+
+def main():
+    suppliers = [
+        Supplier(1, "Вектор"), Supplier(2, "Атлас"), Supplier(3, "Аргон")
+    ]
+    parts = [
+        Part(10, "Вал", 950, 2), Part(20, "Гайка", 15, 1),
+        Part(30, "Шестерня", 720, 3), Part(40, "Втулка", 230, 2)
+    ]
+    supplies = [
+        Supply(2, 10), Supply(1, 20), Supply(3, 30),
+        Supply(2, 40), Supply(1, 40)
+    ]
+
+    print("Г1. Основные поставщики на А")
+    for name, items in query_g1(suppliers, parts).items():
+        print(name, "—", ", ".join(items))
+    print("Г2. Самая дорогая деталь у каждого поставщика")
+    for name, price in query_g2(suppliers, parts):
+        print(name, "—", price, "руб.")
+    print("Г3. Все поставки")
+    for part, supplier in query_g3(suppliers, parts, supplies):
+        print(supplier, "—", part)
+
+
+if __name__ == "__main__":
+    main()</pre><pre class="term">&gt; python -m rk1.main
+Г1. Основные поставщики на А
+Атлас — Вал, Втулка
+Аргон — Шестерня
+Г2. Самая дорогая деталь у каждого поставщика
+Атлас — 950 руб.
+Аргон — 720 руб.
+Вектор — 15 руб.
+Г3. Все поставки
+Аргон — Шестерня
+Атлас — Вал
+Атлас — Втулка
+Вектор — Гайка
+Вектор — Втулка</pre></main><footer><span>ИУ5-34Б · Смирнов В. В.</span><span>4 / 4</span></footer></section></body></html>

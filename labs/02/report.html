@@ -1,0 +1,92 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Лабораторная работа № 2 · Асинхронное и параллельное программирование</title><style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;color:#142d40;font:16px/1.45 "Segoe UI",sans-serif;background:#e6edef}
+section{position:relative;background:white;width:210mm;height:296.8mm;margin:0 auto;padding:16mm 18mm 18mm;break-after:page}
+section:last-child{break-after:auto}
+header,footer{display:flex;justify-content:space-between;font-size:13px;font-weight:600;letter-spacing:1px;color:#126761}
+header{border-bottom:1px solid #b5cdcb;padding-bottom:12px;margin-bottom:23px}
+footer{position:absolute;bottom:12mm;left:18mm;right:18mm;border-top:1px solid #b5cdcb;padding-top:10px}
+h1{font-size:38px;line-height:1.16;letter-spacing:-.8px;margin:12px 0 24px}
+h2{font-size:25px;line-height:1.22;margin:17px 0 12px}
+h3{font:600 14px Consolas;color:#116862;margin:16px 0 6px}
+p{margin:8px 0 12px}
+pre{font:14px/1.26 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 12px;background:#eff5f5;padding:12px 14px;border-left:3px solid #24827c}
+.term{background:#152e41;color:#f6fafb;border:0;padding:14px 16px;font-size:14px;line-height:1.35;margin-top:12px}
+.cover{padding:21mm 21mm}
+.uni{font-size:18px;font-weight:600;max-width:570px}
+.topic{margin-top:42mm;border-top:5px solid #11766f;padding-top:20px}
+.kind{font-size:19px;color:#116862;font-weight:600}
+.signature{position:absolute;bottom:46mm;line-height:1.8}
+.cover footer{left:21mm;right:21mm;bottom:20mm}
+.labs03 pre{font-size:13px;line-height:1.21;padding:9px 12px}.labs03 h3{margin-top:10px}.labs03 p{margin:6px 0}.rk1 pre{line-height:1.2}@media print{body{background:white;-webkit-print-color-adjust:exact}}
+@media screen{section{margin:15px auto;box-shadow:0 2px 8px #0001}}
+</style><body class="labs02">
+<section class="cover"><div class="uni">Московский государственный технический университет имени Н. Э. Баумана</div>
+
+<p>Факультет «Информатика и системы управления»<br>Кафедра ИУ5 «Системы обработки информации и управления»</p>
+ <div class="topic"><div class="kind">Лабораторная работа № 2</div><h1>Асинхронное и параллельное программирование</h1>Парадигмы и конструкции языков программирования</div>
+ <div class="signature">Выполнил студент группы ИУ5-34Б<br><b>Смирнов В. В.</b><br><br>Проверил преподаватель<br><b>Гапанюк Ю. Е.</b></div>
+ <footer><span>МГТУ им. Н. Э. Баумана</span><span>Москва, 2026</span></footer></section>
+<section><header><span>ПиКЯП</span><span>Лабораторная работа № 2</span></header><main>
+<h2>Постановка эксперимента</h2>
+<p>Сравнить способы выполнения двух операций. Получение четырёх партий моделируется задержкой по 100 мс. Вычислительная часть подсчитывает прямоугольники с целыми сторонами и площадью от 1 до 40 000. Поворот прямоугольника не создаёт новый вариант.</p>
+<h2>Методика</h2>
+<p>Для каждой площади n достаточно перебрать делители a от 1 до целой части √n. Тогда вторая сторона b = n/a не меньше первой. Например, для площади 4 есть два варианта, 1 × 4 и 2 × 2.</p>
+<p>Сначала программа ждёт ответы по очереди, затем совместно через asyncio.gather. Оба расчёта обрабатывают одни и те же четыре диапазона по 10 000 площадей. Замер для пула включает создание и завершение процессов. Результаты сверяются по каждой партии.</p>
+<h2>Результат запуска</h2><pre class="term">&gt; python labs/02/experiment.py
+Ожидание подряд    0.4400 с
+Ожидание asyncio   0.1093 с
+Один процесс       0.4880 с
+Два процесса       0.6906 с
+По партиям: [46884, 53775, 56390, 58082]
+Всего прямоугольников: 215131</pre>
+<p>Совместное ожидание заняло в 4,03 раза меньше времени. Пул процессов в этом запуске работал медленнее одного процесса. На малых задачах накладные расходы могут превысить выигрыш от распараллеливания.</p>
+<p>Оба способа дали 215 131 прямоугольник. Время выполнения зависит от конфигурации компьютера и текущей нагрузки.</p></main><footer><span>ИУ5-34Б · Смирнов В. В.</span><span>2 / 3</span></footer></section>
+<section><header><span>ПиКЯП</span><span>Лабораторная работа № 2</span></header><main>
+<h2>Программа эксперимента</h2><h3>labs/02/experiment.py</h3><pre>"""Модель получения партий и расчёт количества пар делителей."""
+import asyncio
+from concurrent.futures import ProcessPoolExecutor
+from math import isqrt
+from time import perf_counter
+
+BATCHES = [(n, n + 10000) for n in range(1, 40001, 10000)]
+
+
+async def receive(batch):
+    # Имитируем ожидание ответа без обращения к сети.
+    await asyncio.sleep(0.1)
+    return batch
+
+
+def factor_pairs(batch):
+    # Для каждой площади n считаем прямоугольники a × b, где a &lt;= b.
+    start, stop = batch
+    return sum(n % a == 0 for n in range(start, stop)
+               for a in range(1, isqrt(n) + 1))
+
+
+async def main():
+    start = perf_counter()
+    sequential = [await receive(b) for b in BATCHES]
+    t1 = perf_counter()
+    concurrent = await asyncio.gather(*map(receive, BATCHES))
+    t2 = perf_counter()
+    expected = list(map(factor_pairs, sequential))
+    t3 = perf_counter()
+    with ProcessPoolExecutor(max_workers=2) as pool:
+        actual = list(pool.map(factor_pairs, concurrent))
+    end = perf_counter()
+
+    if sequential != concurrent or expected != actual:
+        raise RuntimeError("Результаты разошлись")
+    print(f"Ожидание подряд    {t1-start:.4f} с")
+    print(f"Ожидание asyncio   {t2-t1:.4f} с")
+    print(f"Один процесс       {t3-t2:.4f} с")
+    print(f"Два процесса       {end-t3:.4f} с")
+    print("По партиям:", actual)
+    print("Всего прямоугольников:", sum(actual))
+
+
+if __name__ == "__main__":
+    asyncio.run(main())</pre></main><footer><span>ИУ5-34Б · Смирнов В. В.</span><span>3 / 3</span></footer></section></body></html>

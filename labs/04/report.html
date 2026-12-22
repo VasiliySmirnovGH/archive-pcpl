@@ -1,0 +1,134 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Лабораторная работа № 4 · Функции и обработка данных в F#</title><style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;color:#142d40;font:16px/1.45 "Segoe UI",sans-serif;background:#e6edef}
+section{position:relative;background:white;width:210mm;height:296.8mm;margin:0 auto;padding:16mm 18mm 18mm;break-after:page}
+section:last-child{break-after:auto}
+header,footer{display:flex;justify-content:space-between;font-size:13px;font-weight:600;letter-spacing:1px;color:#126761}
+header{border-bottom:1px solid #b5cdcb;padding-bottom:12px;margin-bottom:23px}
+footer{position:absolute;bottom:12mm;left:18mm;right:18mm;border-top:1px solid #b5cdcb;padding-top:10px}
+h1{font-size:38px;line-height:1.16;letter-spacing:-.8px;margin:12px 0 24px}
+h2{font-size:25px;line-height:1.22;margin:17px 0 12px}
+h3{font:600 14px Consolas;color:#116862;margin:16px 0 6px}
+p{margin:8px 0 12px}
+pre{font:14px/1.26 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 12px;background:#eff5f5;padding:12px 14px;border-left:3px solid #24827c}
+.term{background:#152e41;color:#f6fafb;border:0;padding:14px 16px;font-size:14px;line-height:1.35;margin-top:12px}
+.cover{padding:21mm 21mm}
+.uni{font-size:18px;font-weight:600;max-width:570px}
+.topic{margin-top:42mm;border-top:5px solid #11766f;padding-top:20px}
+.kind{font-size:19px;color:#116862;font-weight:600}
+.signature{position:absolute;bottom:46mm;line-height:1.8}
+.cover footer{left:21mm;right:21mm;bottom:20mm}
+.labs03 pre{font-size:13px;line-height:1.21;padding:9px 12px}.labs03 h3{margin-top:10px}.labs03 p{margin:6px 0}.rk1 pre{line-height:1.2}@media print{body{background:white;-webkit-print-color-adjust:exact}}
+@media screen{section{margin:15px auto;box-shadow:0 2px 8px #0001}}
+</style><body class="labs04">
+<section class="cover"><div class="uni">Московский государственный технический университет имени Н. Э. Баумана</div>
+
+<p>Факультет «Информатика и системы управления»<br>Кафедра ИУ5 «Системы обработки информации и управления»</p>
+ <div class="topic"><div class="kind">Лабораторная работа № 4</div><h1>Функции и обработка данных в F#</h1>Парадигмы и конструкции языков программирования</div>
+ <div class="signature">Выполнил студент группы ИУ5-34Б<br><b>Смирнов В. В.</b><br><br>Проверил преподаватель<br><b>Гапанюк Ю. Е.</b></div>
+ <footer><span>МГТУ им. Н. Э. Баумана</span><span>Москва, 2026</span></footer></section>
+<section><header><span>ПиКЯП</span><span>Лабораторная работа № 4</span></header><main>
+<h2>Задание и проверка</h2>
+<p>Реализовать двенадцать примеров работы с функциями и списками. Для прямоугольника возвращаются площадь и периметр. Две рекурсивные функции вычисляют сумму квадратов, а три взаимно-рекурсивные функции моделируют светофор.</p>
+<p>Далее проверяются передача лямбда-выражения, вывод типов и специализация обобщённой операции. В последней части программы сравниваются разные способы преобразования списков.</p>
+<h2>Результаты по пунктам</h2><pre class="term">&gt; dotnet run --project labs/04
+1. (20, 18) / (20, 18)
+2–3. 385 / 385
+4. ["Красный"; "Зелёный"; "Жёлтый"; "Красный"]
+5. 6 / 6
+6. (true, "F#", 3) / (1, 2.5, "abc")
+7. 6 / 6.5 / абв
+8. [(2, 4, 8); (4, 16, 64); (6, 36, 216); (8, 64, 512); (10, 100, 1000)]
+9. [1; 4; 9; 16; 25; 36; 49; 64; 81; 100] / [1; 4; 9; 16; 25; 36; 49; 64; 81; 100]
+10. (220, 220, [(4, 16); (16, 256); (36, 1296); (64, 4096); (100, 10000)])
+11. (220, 220, [(4, 16); (16, 256); (36, 1296); (64, 4096); (100, 10000)])
+12. (220, 220, [(4, 16); (16, 256); (36, 1296); (64, 4096); (100, 10000)])</pre>
+<p>Сумма квадратов от 1 до 10 равна 385. В хвостовом варианте промежуточный результат передаётся параметром. После трёх переходов светофор снова показывает красный сигнал.</p>
+<p>В пунктах 10–12 последовательность чётных квадратов равна [4, 16, 36, 64, 100]. Сумма и свёртка дают 220, а zip связывает каждое значение с его квадратом.</p></main><footer><span>ИУ5-34Б · Смирнов В. В.</span><span>2 / 4</span></footer></section>
+<section><header><span>ПиКЯП</span><span>Лабораторная работа № 4</span></header><main>
+<h2>1–9. Функции, типы и списки</h2><h3>labs/04/Program.fs</h3><pre>// 1. Два варианта вычисления площади согласованы с периметром.
+let rectangle (a, b) = a * b, 2 * (a + b)
+let rectangleCurried a b = rectangle (a, b)
+
+// 2–3. Сумма квадратов от 1 до n.
+let rec sumSquares n =
+    if n &lt;= 0 then 0 else n*n + sumSquares (n-1)
+
+let sumTail n =
+    let rec loop acc k =
+        if k &lt;= 0 then acc else loop (acc + k*k) (k-1)
+    loop 0 n
+
+// 4. Состояние светофора после n переходов.
+let rec red n = if n &lt;= 0 then "Красный" else green (n-1)
+and green n = if n &lt;= 0 then "Зелёный" else yellow (n-1)
+and yellow n = if n &lt;= 0 then "Жёлтый" else red (n-1)
+
+// 5. Передача операции как параметра.
+let applyTuple (a:int, b:int, c:int, f) = f (a,b,c)
+let applyCurried (a:int) (b:int) (c:int) f = f a b c
+
+// 6. Обобщение и вывод типов из операций в теле функции.
+let triple a b c = a,b,c
+let typed a b c = a + 0, b + 0.0, c + ""
+
+// 7. Сначала задаём схему свёртки, затем фиксируем операцию.
+let combine op a b c = op (op a b) c
+let addInts = combine (fun (a:int) b -&gt; a + b)
+let addFloats = combine (fun (a:float) b -&gt; a + b)
+let addStrings = combine (fun (a:string) b -&gt; a + b)
+
+// 8–9. Списковые выражения и два способа разбора списка.
+let numbers = [1..10]
+let powers = [for x in numbers do if x%2 = 0 then yield x,x*x,x*x*x]
+
+let rec squaresIf (xs:int list) =
+    if xs.IsEmpty then []
+    else xs.Head * xs.Head :: squaresIf xs.Tail
+</pre></main><footer><span>ИУ5-34Б · Смирнов В. В.</span><span>3 / 4</span></footer></section>
+<section><header><span>ПиКЯП</span><span>Лабораторная работа № 4</span></header><main>
+<h2>9–12. Сопоставление и композиция</h2><h3>labs/04/Program.fs</h3><pre>let rec squaresMatch = function
+    | [] -&gt; []
+    | _::_ as xs -&gt; xs.Head * xs.Head :: squaresMatch xs.Tail
+
+let square x = x*x
+let even x = x%2 = 0
+
+// 10. Вложенные вызовы.
+let ordinary xs =
+    let ys = List.sort (List.map square (List.filter even xs))
+    List.sum ys, List.fold (+) 0 ys, List.zip ys (List.map square ys)
+
+// 11. Поток.
+let pipeline xs =
+    let ys = xs |&gt; List.filter even |&gt; List.map square |&gt; List.sort
+    let pairs = ys |&gt; List.map square |&gt; List.zip ys
+    (ys |&gt; List.sum), (ys |&gt; List.fold (+) 0), pairs
+
+// 12. Композиция.
+let prepare = List.filter even &gt;&gt; List.map square &gt;&gt; List.sort
+let aggregate = prepare &gt;&gt; List.sum
+let reduce = prepare &gt;&gt; List.fold (+) 0
+let pair = prepare &gt;&gt; (fun ys -&gt; (List.map square &gt;&gt; List.zip ys) ys)
+let composed xs = aggregate xs, reduce xs, pair xs
+
+[&lt;EntryPoint&gt;]
+let main _ =
+    printfn "1. %A / %A" (rectangle (4,5)) (rectangleCurried 4 5)
+    printfn "2–3. %d / %d" (sumSquares 10) (sumTail 10)
+    printfn "4. %A" (List.map red [0..3])
+    printfn "5. %d / %d" (applyTuple (1,2,3,fun (x,y,z) -&gt; x+y+z))
+        (applyCurried 1 2 3 (fun x y z -&gt; x+y+z))
+    printfn "6. %A / %A" (triple true "F#" 3) (typed 1 2.5 "abc")
+    printfn "7. %d / %.1f / %s" (addInts 1 2 3) (addFloats 1.0 2.5 3.0)
+        (addStrings "а" "б" "в")
+    printfn "8. %A" powers
+    printfn "9. %A / %A" (squaresIf numbers) (squaresMatch numbers)
+    for i, methodFn in List.indexed [ordinary; pipeline; composed] do
+        let result = methodFn (List.rev numbers)
+        printfn "%d. %A" (10+i) result
+        if result &lt;&gt; ordinary numbers then failwith "Разные результаты"
+    if squaresIf numbers &lt;&gt; squaresMatch numbers || sumSquares 10 &lt;&gt; sumTail 10 then
+        failwith "Ошибка рекурсии"
+    0</pre></main><footer><span>ИУ5-34Б · Смирнов В. В.</span><span>4 / 4</span></footer></section></body></html>
